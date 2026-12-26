@@ -22,6 +22,10 @@ RECENT_MAX = 60
 # this app's own settings page, the last thing in System
 SETTINGS = {"name": "Home settings", "path": "home", "callable": "_home_settings"}
 
+# the badge's own Settings, named so the two can't be mixed up (short: on a shortcut)
+BADGE_SETTINGS = "firmware_apps.settings_app"
+BADGE_NAMES = {"name": "Badge settings", "short": "Settings"}
+
 DEFAULTS = {
     "shortcut_buttons": True,
     "order": ORDERS[0],
@@ -107,6 +111,10 @@ class Model:
     def set_apps(self, items, me=None):
         """items: the launcher's list. me: this app's own path, left out."""
         self.apps = [a for a in items if me is None or a.get("path") != me]
+        for i, a in enumerate(self.apps):
+            if a.get("path") == BADGE_SETTINGS:
+                self.apps[i] = dict(a)          # a copy: the launcher's keeps its name
+                self.apps[i].update(BADGE_NAMES)
         self.apps.append(SETTINGS)
         for a in self.apps:
             k = key(a)

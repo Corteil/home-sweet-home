@@ -4,6 +4,7 @@ and drawing code (its simulator's ctx, with the badge's fonts), on a clock that 
 Needs a checkout of github.com/emfcamp/badge-2024-software, named by BADGE_FIRMWARE, and
     pip install pygame-ce wasmtime requests pillow
 """
+import _thread
 import asyncio
 import builtins
 import io
@@ -25,7 +26,25 @@ if not os.path.isdir(FIRMWARE + "/modules"):
 
 os.environ["SDL_VIDEODRIVER"] = os.environ["SDL_AUDIODRIVER"] = "dummy"
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+_sleep = time.sleep
 START = 1798295520              # Sat 26 Dec 2026, 14:32 UTC
+
+
+threads = []                    # real ones still to finish (setting the clock)
+_start = _thread.start_new_thread
+
+
+def _start_thread(f, args=(), kwargs={}):
+    def go():
+        try:
+            f(*args, **kwargs)
+        finally:
+            threads.pop()
+    threads.append(1)               # here, as Python counts one only once it runs
+    return _start(go, ())
+
+
+_thread.start_new_thread = _start_thread
 
 
 class Loop(asyncio.SelectorEventLoop):
@@ -38,6 +57,10 @@ class Loop(asyncio.SelectorEventLoop):
 
         def select(timeout=None):
             if timeout:
+                for _ in range(2000):       # a real thread goes first
+                    if not threads:
+                        break
+                    _sleep(0.001)
                 self.now += timeout
             return real(0)
         self._selector.select = select

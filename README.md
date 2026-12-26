@@ -38,7 +38,8 @@ Keep it on the badge, not on an SD card: a card is mounted too late.
 
 On a keyboard, 1 to 4 are the shortcuts A, B, D and E, and a letter jumps to the next app starting with it.
 
-An app's menu has Favourite, Shortcut, Category, Change order and Hidden. **Home settings** is the last thing in System.
+An app's menu has Favourite, Shortcut, Category, Change order and Hidden. **Home settings** is the last thing in System;
+**Badge settings**, also there, is the badge's own Settings.
 
 ## Good to know
 

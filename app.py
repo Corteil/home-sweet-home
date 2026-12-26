@@ -587,7 +587,7 @@ class HomeSweetHome(app.App):
             ctx.text_align = ctx.CENTER
             self.text(ctx, b, x + 9, y, 18, 18, BLACK)
             ctx.text_align = ctx.LEFT
-            self.short(ctx, name or "empty", x + 22, y, 60 if i < 2 else 52,
+            self.short(ctx, a and a.get("short") or name or "empty", x + 22, y, 56 if i == 3 else 60,
                        WHITE if a else DIM)
         ctx.text_align = ctx.CENTER
 
@@ -599,7 +599,7 @@ class HomeSweetHome(app.App):
             ctx.font_size = 17
             if ctx.text_width(text) > width and " " in text:
                 text = text.split(" ")[0]       # "Ace Commander": "Ace"
-            ctx.font_size = size = self.fit(ctx, text, 17, width, 14)
+            ctx.font_size = size = self.fit(ctx, text, 17, width, 13)
             while len(text) > 1 and ctx.text_width(text) > width:
                 text = text[:-1]
             got = self.sizes[k] = (text, size)

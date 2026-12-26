@@ -209,6 +209,23 @@ def test_settings():
     assert h.mode == "home"
 
 
+def test_badge_settings():
+    h.go("System")
+    names = [a["name"] for a in h.items]
+    assert "Settings" not in names and "Home settings" in names
+    a = h.items[names.index("Badge settings")]
+    real = [i for i in stock.menu_items if i["name"] == "Settings"][0]
+    assert (a["path"], a["callable"]) == (real["path"], real["callable"])
+    asked, was = [], stock.launch
+    stock.launch = asked.append
+    h.pick(names.index("Badge settings"))
+    tap("C")
+    run(300)
+    stock.launch = was
+    assert asked == [a]
+    run(500)
+
+
 def test_card_and_hexpansion():
     sys.path.append("/sdcard")
     eventbus.emit(AppDirAddedNotificationEvent("/sdcard/sdcard_apps"))
