@@ -321,7 +321,7 @@ class HomeSweetHome(app.App):
             if m.can_file(a):
                 out.append(("Category", m.category(a)))
             if a is not SETTINGS:
-                out.append(("Move", ""))
+                out.append(("Change order", ""))
                 out.append(("Hidden", "Yes" if m.is_in("hidden", a) else "No"))
             return out
         out = [("Order", d["order"]),
@@ -350,7 +350,7 @@ class HomeSweetHome(app.App):
                     self.say("All four are in use")
             elif what == "Category":
                 m.step_category(a, by)
-            elif what == "Move":
+            elif what == "Change order":
                 self.picked[self.cat] = key(a)
                 self.rebuild()
                 if a in self.items:
@@ -535,7 +535,7 @@ class HomeSweetHome(app.App):
         if self.mode == "home":
             return self.cat + ": " + self.items[self.sel]["name"]
         if self.mode == "move":
-            return "Move %s: %d of %d" % (self.target["name"], self.sel + 1, len(self.moving))
+            return "%s: %d of %d" % (self.target["name"], self.sel + 1, len(self.moving))
         return " ".join(self.rows()[self.row])
 
     def box(self, ctx, text):
@@ -649,7 +649,7 @@ class HomeSweetHome(app.App):
             if on:
                 ctx.rgb(*BAR).round_rectangle(-94, y - step / 2, 188, step, 6).fill()
             ctx.text_align = ctx.LEFT
-            self.text(ctx, label, -86, y, 20, 96, YELLOW if on else WHITE)
+            self.text(ctx, label, -86, y, 20, 96 if value else 172, YELLOW if on else WHITE)
             if value:
                 ctx.text_align = ctx.RIGHT
                 self.text(ctx, value, 86, y, 20, 88, YELLOW if on else BLUE)
@@ -658,10 +658,10 @@ class HomeSweetHome(app.App):
         self.text(ctx, "C change   F back", 0, 94, 16, 126, DIM)
 
     def draw_move(self, ctx):
-        self.text(ctx, "Move in " + self.cat, 0, -86, 20, 136, ORANGE)
+        self.text(ctx, "Change order", 0, -86, 20, 136, ORANGE)
         ctx.rgb(*BAR).round_rectangle(-112, -18, 224, 36, 8).fill()
         self.draw_list(ctx, self.moving, 2, 0, 32)
-        self.text(ctx, "C drop   F cancel", 0, 94, 16, 126, DIM)
+        self.text(ctx, "C done   F cancel", 0, 94, 16, 126, DIM)
 
 
 __app_export__ = HomeSweetHome
