@@ -1,1 +1,65 @@
-# home-sweet-home
+# Home Sweet Home
+
+An unofficial home screen for the [Tildagon](https://tildagon.badge.emfcamp.org/) badge. It runs on top of
+the badge's own launcher and doesn't replace the firmware, so no custom firmware is needed.
+
+![The screens](docs/screens.png)
+
+**Status:** version 0.1.0, tested only on a PC, against the source of firmware v2.2.1-rc1. Not yet tried on a badge.
+
+- Date, time, Wi-Fi and battery
+- Apps in categories: yours, SD card, hexpansions and the badge's own
+- Order: A to Z, most recent, most used, or your own
+- Four shortcut buttons on the 2026 badge
+
+## Install
+
+1. Copy `__init__.py`, `app.py`, `model.py`, `clock.py` and `metadata.json` to `/apps/home_sweet_home/`:
+
+   ```
+   mpremote connect auto fs mkdir :/apps/home_sweet_home
+   mpremote connect auto fs cp __init__.py app.py model.py clock.py metadata.json :/apps/home_sweet_home/
+   ```
+
+2. Restart the badge and open **Home Sweet Home** from its menu.
+3. To have it open by itself, put `Home Sweet Home` on the first line of a file called `/autoexec.bat`.
+   Delete that file to go back.
+
+Keep it on the badge, not on an SD card: a card is mounted too late.
+
+## Controls
+
+| Control | Shortcuts on (2026 badge) | Shortcuts off, or a 2024 badge |
+|---|---|---|
+| Joystick | Up / down: pick an app. Left / right: category | The same |
+| C, or joystick press | Open. Hold: the app's menu | The same |
+| F | Back to the first category. Hold: the badge's own launcher | The same |
+| A, B, D, E | Open their app. Hold: give the button the picked app | Up, right, down, left |
+
+On a keyboard, 1 to 4 are the shortcuts A, B, D and E, and a letter jumps to the next app starting with it.
+
+An app's menu has Favourite, Shortcut, Category, Move and Hidden. **Home settings** is the last thing in System.
+
+## Good to know
+
+- It sets the badge's clock from the internet when there is Wi-Fi, once each time it starts.
+- A shortcut to an app on a card or hexpansion is kept, dimmed, while that isn't plugged in.
+- Its settings are in `home.json` in its folder.
+- Two SD cards: apps on the second may not start, as both folders are called `sdcard_apps`.
+
+## Tests
+
+```
+python3 tests/test_rules.py             # also runs in MicroPython
+pip install pygame-ce wasmtime requests pillow
+export BADGE_FIRMWARE=~/badge-2024-software     # a checkout of the firmware
+python3 tests/test_app.py               # on the firmware's own launcher and buttons
+python3 tests/render.py                 # draws docs/screens.png
+```
+
+`model.py` has the rules, `clock.py` the time, `app.py` the screen and buttons. What is left to do is in
+[PLAN.md](PLAN.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
