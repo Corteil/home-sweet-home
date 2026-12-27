@@ -126,6 +126,25 @@ year = [0x2600]
 power = types.SimpleNamespace(level=78.4, state="Not Charging")
 power.BatteryLevel = lambda: power.level
 power.BatteryChargeState = lambda: power.state
+ends = []                       # what turned it off or restarted it
+power.Off = lambda: ends.append("off")
+machine.reset = lambda: ends.append("reset")
+
+
+class EPin:
+    OUT = 3
+
+    def __init__(self, pin, mode=None):
+        self.pin = pin
+
+    def on(self):
+        ends.append((self.pin, 1))
+
+    def off(self):
+        ends.append((self.pin, 0))
+
+
+sys.modules["egpio"] = types.SimpleNamespace(ePin=EPin)
 sys.modules["power"] = power
 wifi = types.SimpleNamespace(up=True)
 wifi.status = lambda: wifi.up

@@ -107,6 +107,8 @@ To check it compiles, use the badge's own mpy-cross (1.28): `mpy-cross -march=xt
 - It redraws only for a change, except when the HDMI mirror or the badge's moving background is on.
 - The badge works out its battery % from the voltage alone, which drops under a load: 0.1 V is 16%. `Battery` in
   `model.py` gives the highest reading of the last 5 minutes.
+- **Power** is our own page in place of the badge's Power Off (`end()` in `home.py`, tried on both badges). On USB the
+  badge can't turn itself off, so it says "Safe to unplug". There is no Sleep: apps can't turn the screen's light off.
 - `model.py` avoids `str.capitalize` and doesn't rely on sorting being stable: MicroPython has neither.
 - "Badge settings" is the badge's own Settings, renamed on a copy, so the stock menu still says Settings.
 - `tests/badge.py` runs the firmware's real launcher and scheduler on a pretend clock.

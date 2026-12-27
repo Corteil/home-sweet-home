@@ -232,6 +232,42 @@ def test_badge_settings():
     run(500)
 
 
+def test_power():
+    h.go("System")
+    names = [a["name"] for a in h.items]
+    assert "Power Off" not in names
+    h.pick(names.index("Power"))
+    tap("C")
+    assert h.mode == "power" and front() is h and not ends
+    tap("JOYRIGHT")
+    tap("F")
+    assert h.mode == "home" and picked() == "Power" and not ends
+    tap("C")
+    tap("JOYDOWN")
+    tap("C")
+    run(300)
+    assert ends == ["reset"], ends
+    ends.clear()                                # the badge would be starting again now
+    tap("JOYUP")
+    tap("C")
+    run(300)
+    assert h.mode == "off" and ends[0] == "off" and len(ends) == 8, ends
+    ends.clear()
+    eventbus.emit(HexpansionAppLauncherAddEvent(2, "Thing"))    # the list changes: still off
+    tap("F")
+    tap("JOYDOWN")
+    run(300)
+    assert h.mode == "off" and not ends
+    tap("C")
+    run(300)
+    assert ends == ["reset"]
+    ends.clear()
+    h.leave()
+    from system.hexpansion.events import HexpansionAppLauncherRemoveEvent
+    eventbus.emit(HexpansionAppLauncherRemoveEvent(2))
+    run(300)
+
+
 def test_card_and_hexpansion():
     sys.path.append("/sdcard")
     eventbus.emit(AppDirAddedNotificationEvent("/sdcard/sdcard_apps"))

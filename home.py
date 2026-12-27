@@ -11,6 +11,7 @@ import time
 
 import app
 import display
+import machine
 import power
 import wifi
 from app_components.background import Background
@@ -23,7 +24,7 @@ from system.launcher.utils import load_manifest
 from system.scheduler import scheduler
 
 from . import clock
-from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, SETTINGS, SYSTEM, Battery, Model, key)
+from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, POWER, SETTINGS, SYSTEM, Battery, Model, key)
 
 HOLD = 700              # ms a button is held for its second job
 AWAY = 500              # ms without an update: something else was in front
@@ -91,10 +92,11 @@ class Home(app.App):
         self.cat = self.d["start"]
         self.items = []
         self.sel = 0
-        self.mode = "home"      # home, menu, move, settings
+        self.mode = "home"      # home, menu, move, settings, power, off
         self.row = 0
         self.target = None      # the app a menu or a move is about
         self.opening = None     # [app, frames until it starts]
+        self.ending = None      # ["Turn off" or "Restart", frames until it does]
         self.toast = None       # (text, ends at)
         self.held = {}
         self.stale = {}         # buttons still down from the app just left
@@ -121,7 +123,7 @@ class Home(app.App):
         self.source = self.stock.menu_items
         self.model.set_apps(self.source, self.host.__module__)
         self.sizes = {}
-        if self.target is not None and self.model.find(key(self.target)) is None:
+        if self.mode == "menu" and self.model.find(key(self.target)) is None:
             self.mode = "home"      # it went while its menu was open
         if self.mode == "move":
             self.mode = "home"
@@ -154,6 +156,8 @@ class Home(app.App):
     def open(self, a):
         if a is SETTINGS:
             self.mode, self.row = "settings", 0
+        elif a.get("path") == POWER:
+            self.mode, self.row = "power", 0
         else:
             self.opening = [a, 2]       # draw "Opening" first: the import blocks
 
@@ -203,7 +207,7 @@ class Home(app.App):
             if quiet < LOST:
                 return
         what = self.job(b)
-        if what is None or self.opening:
+        if what is None or self.opening or self.ending or (self.mode == "off" and what != "C"):
             return
         self.held[i] = Held(what, now)
         self.dirty = True
@@ -219,7 +223,7 @@ class Home(app.App):
         i = (b.group, b.name)
         self.stale.pop(i, None)
         h = self.held.pop(i, None)
-        if h is None or h.used or self.opening:
+        if h is None or h.used or self.opening or self.ending:
             return
         self.dirty = True
         # Opening waits for the release, so the app doesn't get the rest of the press
@@ -268,7 +272,7 @@ class Home(app.App):
                 self.sel = to
         elif upright:
             self.row = (self.row + by) % len(self.rows())
-        else:
+        elif self.mode != "power":
             self.change(by)
 
     def confirm(self):
@@ -278,6 +282,10 @@ class Home(app.App):
             self.model.set_mine(self.moving)
             self.picked[self.cat] = key(self.target)
             self.leave()
+        elif self.mode == "power":
+            self.ending = [self.rows()[self.row][0], 2]     # say so first
+        elif self.mode == "off":
+            self.ending = ["Restart", 2]
         elif self.mode == "menu" and self.rows()[self.row][0] == "Open":
             self.leave()
             self.open(self.target)
@@ -318,6 +326,8 @@ class Home(app.App):
     def rows(self):
         """The page's lines: (label, value or "")."""
         m, d = self.model, self.d
+        if self.mode == "power":
+            return [("Turn off", ""), ("Restart", "")]
         if self.mode == "menu":
             a = self.target
             out = [("Open", ""),
@@ -377,6 +387,19 @@ class Home(app.App):
             m.step(k, [False, True], by)
 
     # ---- the badge ----
+    def end(self, what):
+        """Turn off or restart. Everything is saved as it changes, so nothing is lost."""
+        if what == "Restart":
+            machine.reset()
+            return
+        self.mode = "off"       # on USB the badge stays on: see draw_off
+        power.Off()             # on the battery it ends here
+        # as the badge's own Power Off: the hexpansions, and what else it turns off
+        from egpio import ePin
+        for p in ((2, 12), (2, 13), (1, 8), (1, 9), (1, 10), (1, 11)):
+            ePin(p, ePin.OUT).on()
+        ePin((2, 2), ePin.OUT).off()
+
     def back(self, now):
         """In front again: an app was closed."""
         self.away = False
@@ -447,6 +470,12 @@ class Home(app.App):
                 self.held = {}
                 self.away = True
                 self.stock.launch(a)    # it says so itself if the app won't start
+        if self.ending:
+            self.dirty = True
+            self.ending[1] -= 1
+            if self.ending[1] < 0:
+                what, self.ending = self.ending[0], None
+                self.end(what)
         Background.update(delta)
         # An animated background and an HDMI mirror need every frame
         if Background.runner or self.mirrored():
@@ -530,10 +559,16 @@ class Home(app.App):
             self.draw_home(ctx)
         elif self.mode == "move":
             self.draw_move(ctx)
+        elif self.mode == "power":
+            self.draw_power(ctx)
+        elif self.mode == "off":
+            self.draw_off(ctx)
         else:
             self.draw_page(ctx)
         if self.opening:
             self.box(ctx, "Opening " + self.opening[0]["name"])
+        elif self.ending:
+            self.box(ctx, self.spoken())
         elif self.toast:
             self.box(ctx, self.toast[0])
         if getattr(ctx, "a11y", None):      # the screen reader: not every letter
@@ -544,6 +579,10 @@ class Home(app.App):
     def spoken(self):
         if self.opening:
             return "Opening " + self.opening[0]["name"]
+        if self.ending:
+            return {"Restart": "Restarting", "Turn off": "Turning off"}[self.ending[0]]
+        if self.mode == "off":
+            return "Safe to unplug. C restarts"
         if self.toast:
             return self.toast[0]
         if self.mode == "home":
@@ -699,6 +738,22 @@ class Home(app.App):
             y += step
         ctx.text_align = ctx.CENTER
         self.text(ctx, "C change   F back", 0, 94, 16, 126, DIM)
+
+    def draw_power(self, ctx):
+        self.text(ctx, "Power", 0, -80, 22, 140, ORANGE)
+        for i, (label, _) in enumerate(self.rows()):
+            y = -22 + i * 46
+            on = i == self.row
+            if on:
+                ctx.rgb(*BAR).round_rectangle(-80, y - 20, 160, 40, 10).fill()
+            self.text(ctx, label, 0, y, 28, 150, YELLOW if on else WHITE)
+        self.text(ctx, "C choose   F back", 0, 94, 16, 126, DIM)
+
+    def draw_off(self, ctx):
+        """On USB the badge can't turn itself off; on the battery this never shows."""
+        ctx.rgb(*BLACK).rectangle(-120, -120, 240, 240).fill()
+        self.text(ctx, "Safe to unplug", 0, -12, 26, 200, ORANGE)
+        self.text(ctx, "C restart", 0, 24, 18, 150, DIM)
 
     def draw_move(self, ctx):
         self.text(ctx, "Change order", 0, -86, 20, 136, ORANGE)
