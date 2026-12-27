@@ -4,6 +4,7 @@ It is small, so it shows at once; the rest is loaded a step at a time, with a ba
 badge knows only this object, so home.py uses it for its buttons and to step aside.
 """
 import asyncio
+import os
 import sys
 
 import app
@@ -13,6 +14,19 @@ from system.scheduler import scheduler
 from system.scheduler.events import RequestStopAppEvent
 
 STEPS = ("clock", "model", "home")
+
+
+def _drop_old_source():
+    """The app store updates without deleting, and MicroPython runs an x.py before an
+    x.mpy: remove the source of what is compiled now."""
+    here = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."
+    names = os.listdir(here)
+    for n in STEPS:
+        if n + ".mpy" in names and n + ".py" in names:
+            try:
+                os.remove(here + "/" + n + ".py")
+            except OSError as e:
+                print("Home Sweet Home:", n, e)
 
 
 def _end_boot_animation():
@@ -31,6 +45,7 @@ class HomeSweetHome(app.App):
 
     async def run(self, render_update):
         _end_boot_animation()
+        _drop_old_source()
         pkg = __name__.rsplit(".", 1)[0]
         for name in STEPS:
             await render_update()

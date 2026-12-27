@@ -344,6 +344,8 @@ class Home(app.App):
             out = [("Open", ""),
                    ("Favourite", "Yes" if m.is_in("favourites", a) else "No"),
                    ("Shortcut", m.shortcut_of(a) or "None")]
+            if not self.shortcuts_on():
+                out.pop()               # a 2024 badge's letters move about
             if m.can_file(a):
                 out.append(("Category", m.category(a)))
             if a is not SETTINGS:

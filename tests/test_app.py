@@ -43,6 +43,19 @@ def test_loading_screen():
     assert not [a for a in scheduler.apps if type(a).__name__ == "BoopSpinner"]
 
 
+def test_old_source_goes():
+    """After an update from source to compiled files."""
+    d = root + "/old"
+    os.mkdir(d)
+    for n in ("app.py", "home.py", "home.mpy", "model.py", "clock.mpy", "home.json"):
+        open(d + "/" + n, "w").close()
+    m = sys.modules["apps.home_sweet_home.app"]
+    was, m.__file__ = m.__file__, d + "/app.py"
+    m._drop_old_source()
+    m.__file__ = was
+    assert sorted(os.listdir(d)) == ["app.py", "clock.mpy", "home.json", "home.mpy", "model.py"]
+
+
 def test_clock_is_set_once():
     run(8000)
     assert ntp.calls == 1 and h.now[:5] == (2026, 12, 26, 14, 32), (ntp.calls, h.now)
@@ -157,6 +170,8 @@ def test_2024_badge():
     h.year = 2024
     h.mode = "settings"
     assert "Shortcuts" not in [r[0] for r in h.rows()]
+    h.mode, h.target = "menu", h.items[0]
+    assert "Shortcut" not in [r[0] for r in h.rows()]
     h.mode = "home"
     h.go("Games")
     h.pick(0)

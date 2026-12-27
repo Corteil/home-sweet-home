@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Compile the app for the badge, so that it starts sooner and takes less room: build/home_sweet_home.
 
-    python3 tools/build.py [--mpy-cross PATH]
+    python3 tools/build.py [--small] [--mpy-cross PATH]
 
 It takes the mpy-cross of the badge's own MicroPython (1.28): MPY_CROSS, --mpy-cross, or the one on the path.
+--small is for a release: errors then have no line numbers.
 On the badge, remove the .py files of an uncompiled copy (but not app.py and __init__.py), as MicroPython
 would run those instead."""
 import argparse
@@ -17,6 +18,7 @@ CODE = ("clock", "home", "model")
 AS_IS = ("__init__.py", "app.py", "metadata.json", "tildagon.toml", "LICENSE")
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+ap.add_argument("--small", action="store_true")
 ap.add_argument("--mpy-cross", default=os.environ.get("MPY_CROSS", "mpy-cross"))
 a = ap.parse_args()
 says = subprocess.run([a.mpy_cross, "--version"], capture_output=True, text=True, check=True).stdout.strip()
@@ -25,7 +27,7 @@ if "mpy v6" not in says:
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 for n in CODE:
-    subprocess.run([a.mpy_cross, "-march=xtensawin", "-s", n + ".py", "-o", os.path.join(OUT, n + ".mpy"),
+    subprocess.run([a.mpy_cross, "-march=xtensawin"] + ["-O3"] * a.small + ["-s", n + ".py", "-o", os.path.join(OUT, n + ".mpy"),
                     os.path.join(HERE, n + ".py")], check=True)
 for n in AS_IS:
     shutil.copy(os.path.join(HERE, n), OUT)
