@@ -13,6 +13,9 @@ which stops the badge's spinning logo, and the app itself is `home.py`. Timed on
 each: the home screen showed after 16 s before; now the loading screen shows after 8.7 s and the home screen is ready
 after 11.
 
+**Releases:** `tools/make_release.py`, in three steps: build, `--commit` (tag, here only), then `--push` once the files have
+been tried on a badge. The GitHub release is made with gh. 0.2.0 was the first, on 2026-12-27.
+
 **To put it on a badge now:** `python3 tools/build.py`, then copy the files in `build/home_sweet_home`, and remove
 `home.py`, `model.py` and `clock.py` from the badge if they are there. The file list in part 1 is the old one.
 

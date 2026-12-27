@@ -15,7 +15,6 @@ import machine
 import power
 import wifi
 from app_components.background import Background
-from app_components.tokens import set_color
 from events.input import BUTTON_TYPES, ButtonDownEvent, ButtonUpEvent
 from frontboards.common import FRONTBOARD_BUTTON_TYPES
 from frontboards.utils import detect_frontboard
@@ -548,10 +547,7 @@ class Home(app.App):
 
     def text(self, ctx, text, x, y, size, width, colour=WHITE):
         ctx.font_size = self.fit(ctx, text, size, width)
-        if isinstance(colour, tuple):
-            ctx.rgb(*colour)
-        else:
-            set_color(ctx, colour)
+        ctx.rgb(*colour)
         ctx.move_to(x, y).text(text)
 
     def curved(self, ctx, text, radius, size):
@@ -664,10 +660,11 @@ class Home(app.App):
             for i, a in enumerate(items):
                 on = i == self.sel
                 self.text(ctx, a["name"], 0, at, 32 if on else 22, self.wide(at),
-                          "active_menu_item" if on else WHITE)
+                          ORANGE if on else WHITE)
                 at += gap
             return
-        self.text(ctx, items[self.sel]["name"], 0, y, 32, 224, "active_menu_item")
+        self.text(ctx, items[self.sel]["name"], 0, y, 32, 224,
+                  YELLOW if moving else ORANGE)
         for j in range(1, each + 1):
             dy = gap + (j - 1) * 24
             for s in (-1, 1):
@@ -751,8 +748,7 @@ class Home(app.App):
     def draw_page(self, ctx):
         rows = self.rows()
         menu = self.mode == "menu"
-        self.text(ctx, self.target["name"] if menu else SETTINGS["name"], 0, -91, 20, 124,
-                  "active_menu_item" if menu else ORANGE)
+        self.text(ctx, self.target["name"] if menu else SETTINGS["name"], 0, -91, 20, 124, ORANGE)
         step = 24 if len(rows) < 7 else 22 if len(rows) < 8 else 20
         y = -(len(rows) - 1) * step / 2 - (2 if menu else -4)
         for i, (label, value) in enumerate(rows):
