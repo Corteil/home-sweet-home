@@ -1,0 +1,13 @@
+[app]
+name = "Home Sweet Home"
+category = "Apps"
+
+[entry]
+class = "HomeSweetHome"
+
+[metadata]
+author = "Corteil"
+license = "MIT"
+url = "https://github.com/Corteil/home-sweet-home"
+description = "An unofficial home screen: apps in categories, your own order, shortcut buttons, clock, Wi-Fi and battery."
+version = "0.2.0"
