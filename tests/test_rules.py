@@ -144,6 +144,21 @@ def test_clock():
     assert len(set(clock.ZONES)) == len(clock.ZONES)
 
 
+def test_battery():
+    from model import Battery
+    b = Battery()
+    assert b.level(80, False, 100) == 80
+    assert b.level(60, False, 100) == 80        # a heavy load
+    assert b.level(62, False, 104) == 80
+    assert b.level(78, False, 105) == 78        # the load gone, and 80 is too old
+    assert b.level(70, True, 105) == 70         # plugged in: start again
+    assert b.level(74, True, 106) == 74
+    assert b.level(71, False, 106) == 71        # and out
+    assert b.level(50, False, 9000) == 50       # an hour in an app, or the clock was set
+    assert b.level(49, False, 100) == 49
+    assert len(b.best) == 1
+
+
 for _n, _f in list(globals().items()):
     if _n.startswith("test_"):
         _f()

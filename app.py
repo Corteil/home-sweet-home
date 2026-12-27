@@ -23,7 +23,7 @@ from system.launcher.utils import load_manifest
 from system.scheduler import scheduler
 
 from . import clock
-from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, SETTINGS, SYSTEM, Model, key)
+from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, SETTINGS, SYSTEM, Battery, Model, key)
 
 HOLD = 700              # ms a button is held for its second job
 AWAY = 500              # ms without an update: something else was in front
@@ -31,7 +31,9 @@ REPEAT_AFTER = 450      # ms, then every REPEAT_EVERY, for a held direction
 REPEAT_EVERY = 140
 QUIET = 400             # ms after coming back in which a button is still the app's
 LOST = 700              # ms without the badge's own repeat: a button's release was missed
-POWER_EVERY = 30000     # ms between looks at the battery
+POWER_EVERY = 3000      # ms between looks at the battery
+PULSE = 250             # ms a step, as the battery fills and empties while it charges
+STEPS = 6               # up, and the same down
 TOAST = 2000
 
 WHITE = (1, 1, 1)
@@ -98,8 +100,10 @@ class HomeSweetHome(app.App):
         self.away = False
         self.updated = time.ticks_ms()
         self.back_at = time.ticks_add(self.updated, -QUIET)
+        self.battery = Battery()
         self.level = None
         self.charging = False
+        self.pulse = 0          # 0 to STEPS: how full the battery is drawn as it charges
         self.online = False
         self.power_at = None
         self.minute = None
@@ -390,11 +394,20 @@ class HomeSweetHome(app.App):
             try:
                 level = min(100, max(0, int(power.BatteryLevel() + 0.5)))
                 charging = power.BatteryChargeState() in ("Pre-Charging", "Fast Charging")
+                level = self.battery.level(level, charging, time.time() // 60)
             except Exception as e:
                 print("Home Sweet Home: battery:", e)
                 level, charging = None, False
+            if charging and not self.charging:
+                self.pulse_from = now
             if (level, charging) != (self.level, self.charging):
                 self.level, self.charging = level, charging
+                self.dirty = True
+        if self.charging and self.mode == "home":
+            n = time.ticks_diff(now, self.pulse_from) // PULSE % (2 * STEPS)
+            n = min(n, 2 * STEPS - n)
+            if n != self.pulse:
+                self.pulse = n
                 self.dirty = True
         minute = time.time() // 60
         if minute != self.minute:
@@ -636,7 +649,8 @@ class HomeSweetHome(app.App):
         return got
 
     def draw_status(self, ctx):
-        percent = self.d["percent"] and self.level is not None
+        # charging, the picture moves, so the number is there whatever the setting
+        percent = (self.d["percent"] or self.charging) and self.level is not None
         x = -36 if percent else -20
         y = 102
         # Wi-Fi: a dot and two waves
@@ -655,12 +669,11 @@ class HomeSweetHome(app.App):
         ctx.rectangle(x + 25, y - 2, 3, 5).fill()
         ctx.rgb(*BLACK).rectangle(x + 1.5, y - 4.5, 22, 10).fill()
         level = self.level or 0
-        ctx.rgb(*(RED if level < 20 else GREEN)).rectangle(
-            x + 3, y - 3, 19 * level / 100, 7).fill()
-        if self.charging:
-            ctx.rgb(*YELLOW).move_to(x + 15, y - 7).line_to(x + 7, y + 2)
-            ctx.line_to(x + 12, y + 2).line_to(x + 10, y + 8)
-            ctx.line_to(x + 18, y - 1).line_to(x + 13, y - 1).close_path().fill()
+        if self.charging:               # it fills and empties, in yellow
+            full, colour = self.pulse / STEPS, YELLOW
+        else:
+            full, colour = level / 100, RED if level < 20 else GREEN
+        ctx.rgb(*colour).rectangle(x + 3, y - 3, 19 * full, 7).fill()
         if percent:
             ctx.text_align = ctx.LEFT
             self.text(ctx, "%d%%" % level, x + 32, y, 17, 40)

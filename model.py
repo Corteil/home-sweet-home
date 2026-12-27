@@ -66,6 +66,28 @@ def _step(items, now, by):
     return items[(items.index(now) + by) % len(items)]
 
 
+class Battery:
+    """The battery's level, steadied.
+
+    The badge works it out from the voltage alone, which drops under a heavy load: 0.1 V
+    is 16%. A load only makes it read low, so this gives the highest of the last minutes.
+    """
+    MINUTES = 5
+
+    def __init__(self):
+        self.best = {}          # minute: the highest reading in it
+        self.charging = None
+
+    def level(self, reading, charging, minute):
+        if charging != self.charging:   # the badge works it out another way then
+            self.charging = charging
+            self.best = {}
+        # both ways, as setting the clock can move it
+        self.best = {m: v for m, v in self.best.items() if abs(minute - m) < self.MINUTES}
+        self.best[minute] = max(reading, self.best.get(minute, reading))
+        return max(self.best.values())
+
+
 class Model:
     def __init__(self, path=None, manifest=None):
         self.path = path                # the file it is saved in

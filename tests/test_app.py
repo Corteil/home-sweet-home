@@ -267,6 +267,18 @@ def test_battery_and_wifi():
     power.level, power.state, wifi.up = 104.0, "Fast Charging", False
     run(31000)
     assert h.level == 100 and h.charging and not h.online
+    seen = []
+    for _ in range(24):                         # the battery fills and empties
+        run(125)
+        seen.append(h.pulse)
+    assert set(seen) == set(range(7)), seen
+    assert all(abs(a - b) <= 1 for a, b in zip(seen, seen[1:])), seen
+    power.state = "Not Charging"
+    run(3500)                                   # unplugged: seen soon, and it stops
+    n = frames[0]
+    run(2000)
+    assert not h.charging and frames[0] - n <= 1, frames[0] - n
+    power.state = "Fast Charging"
     power.BatteryLevel, was = None, power.BatteryLevel
     run(31000)
     assert h.level is None

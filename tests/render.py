@@ -38,6 +38,7 @@ h.go("Favourites")
 tap("JOYDOWN", 2)
 power.level, power.state = 64, "Fast Charging"
 h.power_at = None
+run(900)
 add("Home, shortcuts off; charging")
 h.d["shortcut_buttons"] = True
 sys.path.append("/sdcard")

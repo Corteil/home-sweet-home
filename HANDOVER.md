@@ -4,8 +4,11 @@ Written 2026-12-26 in a cloud session, for picking this up on the development Pi
 
 ## Where it is
 
-Version 0.1.0 is built and pushed to `main`. It passes its tests on a PC, on the source of firmware v2.2.1-rc1.
-**It has never run on a badge.** That is the next job. Nothing is half done.
+Version 0.1.0 passes its tests on a PC, and Brian has been through all the checks in part 2 on a 2026 badge with
+ordinary firmware (2026-12-27). Changed since then: the category is under the list, the battery fills and empties
+while it charges, and its % holds steady under a heavy load.
+
+**Next: autostart (part 3), then the dev badge.**
 
 What it does and its controls: [README.md](README.md). Choices made and what to check: [PLAN.md](PLAN.md).
 
@@ -31,7 +34,7 @@ mpremote connect PORT                   # watch for errors; Ctrl-] leaves
 
 Open **Home Sweet Home** from the badge's menu. No autostart yet.
 
-## 2. Check, in this order
+## 2. Check, in this order (all passed 2026-12-27)
 
 1. It opens, and the screen looks like [docs/screens.png](docs/screens.png).
 2. The shortcut names are big enough to read.
@@ -96,6 +99,8 @@ To check it compiles, use the badge's own mpy-cross (1.28): `mpy-cross -march=xt
 - 2026 badge buttons repeat their "down" event while held; the joystick doesn't. Hence `Held` in `app.py`.
 - Coming back from an app, buttons still down are ignored (`back()`), or the F that closed it would act here too.
 - It redraws only for a change, except when the HDMI mirror or the badge's moving background is on.
+- The badge works out its battery % from the voltage alone, which drops under a load: 0.1 V is 16%. `Battery` in
+  `model.py` gives the highest reading of the last 5 minutes.
 - `model.py` avoids `str.capitalize` and doesn't rely on sorting being stable: MicroPython has neither.
 - "Badge settings" is the badge's own Settings, renamed on a copy, so the stock menu still says Settings.
 - `tests/badge.py` runs the firmware's real launcher and scheduler on a pretend clock.
