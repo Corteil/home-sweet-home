@@ -215,6 +215,34 @@ def test_settings():
     assert h.mode == "home"
 
 
+def test_autostart():
+    bat = root + "/autoexec.bat"
+    h.go("System")
+    h.pick(len(h.items) - 1)
+    for n in ("autoexec.bat", "autoexec.off", "autoexec.other"):
+        if os.path.exists(root + "/" + n):
+            os.remove(root + "/" + n)
+    with open(bat, "w") as f:
+        f.write("Snake\n")
+    tap("C")
+    tap("JOYDOWN", [r[0] for r in h.rows()].index("Auto start"))
+    tap("C")
+    assert h.mode == "ask" and h.other == "Snake" and "Snake" in h.spoken()
+    tap("JOYDOWN")
+    tap("JOYRIGHT")
+    tap("F")                                    # no: nothing changes
+    assert h.mode == "settings" and not h.starts and open(bat).read() == "Snake\n"
+    tap("C")
+    tap("C")                                    # yes
+    assert h.mode == "settings" and h.starts and open(bat).read() == "Home Sweet Home\n"
+    tap("C")                                    # off doesn't ask, and the old one is back
+    assert h.mode == "settings" and not h.starts and open(bat).read() == "Snake\n"
+    os.remove(bat)
+    tap("C")                                    # nor does on, without one
+    assert h.mode == "settings" and h.starts
+    tap("F")
+
+
 def test_badge_settings():
     h.go("System")
     names = [a["name"] for a in h.items]

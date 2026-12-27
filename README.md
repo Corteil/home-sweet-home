@@ -14,16 +14,16 @@ the badge's own launcher and doesn't replace the firmware, so no custom firmware
 
 ## Install
 
-1. Copy `__init__.py`, `app.py`, `model.py`, `clock.py` and `metadata.json` to `/apps/home_sweet_home/`:
+1. Copy `__init__.py`, `app.py`, `home.py`, `model.py`, `clock.py` and `metadata.json` to `/apps/home_sweet_home/`:
 
    ```
    mpremote connect auto fs mkdir :/apps/home_sweet_home
-   mpremote connect auto fs cp __init__.py app.py model.py clock.py metadata.json :/apps/home_sweet_home/
+   mpremote connect auto fs cp __init__.py app.py home.py model.py clock.py metadata.json :/apps/home_sweet_home/
    ```
 
 2. Restart the badge and open **Home Sweet Home** from its menu.
-3. To have it open by itself, put `Home Sweet Home` on the first line of a file called `/autoexec.bat`.
-   Delete that file to go back.
+3. To have it open by itself, turn on **Auto start** in Home settings.
+   Turn it off there to go back.
 
 Keep it on the badge, not on an SD card: a card is mounted too late.
 
@@ -40,6 +40,9 @@ On a keyboard, 1 to 4 are the shortcuts A, B, D and E, and a letter jumps to the
 
 An app's menu has Favourite, Shortcut, Category, Change order and Hidden. **Home settings** is the last thing in System;
 **Badge settings**, also there, is the badge's own Settings. **Power** turns the badge off or restarts it.
+
+**Auto start**, in Home settings, opens Home Sweet Home as the badge starts. It is the badge's own `/autoexec.bat`;
+Off renames that to `autoexec.off`. If it already names another app, it asks first; that is kept as `autoexec.other` and comes back with Off.
 
 ## Good to know
 

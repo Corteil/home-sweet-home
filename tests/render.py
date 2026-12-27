@@ -63,6 +63,9 @@ add("Change order")
 tap("F")
 h.open(m.apps[-1])
 add("Home settings")
+h.mode, h.other = "ask", "Name Badge"
+add("Auto start, when it opens another app")
+h.mode = "settings"
 tap("F")
 h.go("System")
 h.pick([a["name"] for a in h.items].index("Badge settings"))

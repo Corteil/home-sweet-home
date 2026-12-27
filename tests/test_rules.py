@@ -144,6 +144,51 @@ def test_clock():
     assert len(set(clock.ZONES)) == len(clock.ZONES)
 
 
+def test_autostart():
+    d = "/tmp/hsh_auto/"
+    try:
+        os.mkdir(d)
+    except OSError:
+        pass
+    for n in os.listdir(d):
+        os.remove(d + n)
+
+    def put(n, text):
+        with open(d + n, "w") as f:
+            f.write(text)
+
+    def files():
+        out = {}
+        for n in os.listdir(d):
+            with open(d + n) as f:
+                out[n] = f.read()
+        return out
+
+    a = M.Autostart(d)
+    us = "Home Sweet Home\n"
+    assert not a.on() and a.other() is None and a.set(False) and files() == {}
+    assert a.set(True) and a.on() and files() == {"autoexec.bat": us}
+    assert a.set(True) and files() == {"autoexec.bat": us}
+    assert a.set(False) and not a.on() and files() == {"autoexec.off": us}
+    assert a.set(True) and files() == {"autoexec.bat": us}
+    put("autoexec.off", us)                     # one left over
+    assert a.set(False) and files() == {"autoexec.off": us}
+    put("autoexec.bat", "Name Badge\n")         # another app's: kept, and it comes back
+    assert not a.on() and a.other() == "Name Badge" and a.set(True) and a.on()
+    assert a.other() is None
+    assert files() == {"autoexec.bat": us, "autoexec.other": "Name Badge\n"}
+    assert a.set(False) and not a.on()
+    assert files() == {"autoexec.off": us, "autoexec.bat": "Name Badge\n"}
+    put("autoexec.other", "Old\n")              # no room to keep it: nothing changes
+    was = files()
+    assert not a.set(True) and files() == was
+    put("autoexec.bat", "\n")
+    assert not a.on() and a.other() == ""
+    for n in os.listdir(d):
+        os.remove(d + n)
+    os.rmdir(d)
+
+
 def test_battery():
     from model import Battery
     b = Battery()

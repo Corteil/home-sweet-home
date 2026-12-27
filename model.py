@@ -91,6 +91,66 @@ class Battery:
         return max(self.best.values())
 
 
+class Autostart:
+    """Opening this app as the badge starts: its launcher opens the app that the first
+    line of /autoexec.bat names. Off just renames the file. One that names another app
+    is put aside, not lost, and comes back with Off.
+    """
+    NAME = "Home Sweet Home"
+
+    def __init__(self, root="/"):
+        self.root = root
+
+    def _line(self, file):
+        """The file's first line, or None without one."""
+        try:
+            with open(self.root + file) as f:
+                return f.readline().strip()
+        except OSError:
+            return None
+        except ValueError:                          # not text
+            return ""
+
+    def _names_us(self, file):
+        line = self._line(file)
+        return bool(line) and line in self.NAME     # part of a name will do for the badge
+
+    def other(self):
+        """What the badge opens now, if that isn't this app ("" if it doesn't say), or None."""
+        return None if self.on() else self._line("autoexec.bat")
+
+    def _rename(self, old, new):
+        """Whether it did. Never over a file that is there."""
+        names = os.listdir(self.root)
+        if old not in names or new in names:
+            return False
+        os.rename(self.root + old, self.root + new)
+        return True
+
+    def on(self):
+        return self._names_us("autoexec.bat")
+
+    def set(self, on):
+        """Whether it worked."""
+        try:
+            if on == self.on():
+                return True
+            if not on:
+                if not self._rename("autoexec.bat", "autoexec.off"):
+                    os.remove(self.root + "autoexec.bat")       # ours, and off is there already
+                self._rename("autoexec.other", "autoexec.bat")
+            else:
+                if "autoexec.bat" in os.listdir(self.root) and not self._rename(
+                        "autoexec.bat", "autoexec.other"):
+                    return False
+                if not (self._names_us("autoexec.off") and self._rename("autoexec.off", "autoexec.bat")):
+                    with open(self.root + "autoexec.bat", "w") as f:
+                        f.write(self.NAME + "\n")
+        except OSError as e:
+            print("Home Sweet Home: autoexec.bat:", e)
+        return on == self.on()
+
+
 class Model:
     def __init__(self, path=None, manifest=None):
         self.path = path                # the file it is saved in

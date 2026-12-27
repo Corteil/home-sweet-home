@@ -264,6 +264,7 @@ def start():
         if loading.shot == "due":
             loading.shot = shot()
     run(600)
+    host.real.autostart.root = root + "/"
     return stock, host.real
 
 

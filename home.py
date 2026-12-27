@@ -24,7 +24,8 @@ from system.launcher.utils import load_manifest
 from system.scheduler import scheduler
 
 from . import clock
-from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, POWER, SETTINGS, SYSTEM, Battery, Model, key)
+from .model import (ALL, BUTTONS, FAVOURITES, ORDERS, POWER, SETTINGS, SYSTEM, Autostart,
+                    Battery, Model, key)
 
 HOLD = 700              # ms a button is held for its second job
 AWAY = 500              # ms without an update: something else was in front
@@ -92,7 +93,7 @@ class Home(app.App):
         self.cat = self.d["start"]
         self.items = []
         self.sel = 0
-        self.mode = "home"      # home, menu, move, settings, power, off
+        self.mode = "home"      # home, menu, move, settings, ask, power, off
         self.row = 0
         self.target = None      # the app a menu or a move is about
         self.opening = None     # [app, frames until it starts]
@@ -104,6 +105,8 @@ class Home(app.App):
         self.updated = time.ticks_ms()
         self.back_at = time.ticks_add(self.updated, -QUIET)
         self.battery = Battery()
+        self.autostart = Autostart()
+        self.starts = False     # with the badge: looked up as the settings page opens
         self.level = None
         self.charging = False
         self.pulse = 0          # 0 to STEPS: how full the battery is drawn as it charges
@@ -156,6 +159,7 @@ class Home(app.App):
     def open(self, a):
         if a is SETTINGS:
             self.mode, self.row = "settings", 0
+            self.starts = self.autostart.on()
         elif a.get("path") == POWER:
             self.mode, self.row = "power", 0
         else:
@@ -270,9 +274,9 @@ class Home(app.App):
                 m = self.moving
                 m[self.sel], m[to] = m[to], m[self.sel]
                 self.sel = to
-        elif upright:
+        elif upright and self.mode != "ask":
             self.row = (self.row + by) % len(self.rows())
-        elif self.mode != "power":
+        elif self.mode not in ("power", "ask"):
             self.change(by)
 
     def confirm(self):
@@ -286,6 +290,9 @@ class Home(app.App):
             self.ending = [self.rows()[self.row][0], 2]     # say so first
         elif self.mode == "off":
             self.ending = ["Restart", 2]
+        elif self.mode == "ask":
+            self.mode = "settings"
+            self.set_autostart(True)
         elif self.mode == "menu" and self.rows()[self.row][0] == "Open":
             self.leave()
             self.open(self.target)
@@ -296,8 +303,8 @@ class Home(app.App):
         if self.mode == "home":
             if self.cat != self.cats[0]:
                 self.go(self.cats[0])
-        elif self.mode == "move":
-            self.leave()
+        elif self.mode == "ask":
+            self.mode = "settings"
         else:
             self.leave()
 
@@ -341,6 +348,7 @@ class Home(app.App):
             return out
         out = [("Order", d["order"]),
                ("Start in", d["start"]),
+               ("Auto start", "On" if self.starts else "Off"),
                ("Clock", "12 hour" if d["hour12"] else "24 hour"),
                ("Time zone", clock.zone_name(d["zone"])),
                ("Battery", "Icon + %" if d["percent"] else "Icon"),
@@ -378,6 +386,12 @@ class Home(app.App):
             m.step("order", ORDERS, by)
         elif what == "Start in":
             m.step("start", m.categories(), by)
+        elif what == "Auto start":
+            self.other = None if self.starts else self.autostart.other()
+            if self.other is None:
+                self.set_autostart(not self.starts)
+            else:
+                self.mode = "ask"       # it is set up for something else
         elif what == "Time zone":
             m.step("zone", clock.ZONES, by)
             self.minute = None
@@ -385,6 +399,11 @@ class Home(app.App):
             k = {"Shortcuts": "shortcut_buttons", "Clock": "hour12",
                  "Battery": "percent", "Hidden apps": "show_hidden"}[what]
             m.step(k, [False, True], by)
+
+    def set_autostart(self, on):
+        if not self.autostart.set(on):
+            self.say("Couldn't change it")
+        self.starts = self.autostart.on()
 
     # ---- the badge ----
     def end(self, what):
@@ -563,6 +582,8 @@ class Home(app.App):
             self.draw_power(ctx)
         elif self.mode == "off":
             self.draw_off(ctx)
+        elif self.mode == "ask":
+            self.draw_ask(ctx)
         else:
             self.draw_page(ctx)
         if self.opening:
@@ -583,6 +604,8 @@ class Home(app.App):
             return {"Restart": "Restarting", "Turn off": "Turning off"}[self.ending[0]]
         if self.mode == "off":
             return "Safe to unplug. C restarts"
+        if self.mode == "ask":
+            return "autoexec.bat already opens %s. Replace it?" % (self.other or "another app")
         if self.toast:
             return self.toast[0]
         if self.mode == "home":
@@ -724,7 +747,7 @@ class Home(app.App):
         menu = self.mode == "menu"
         self.text(ctx, self.target["name"] if menu else SETTINGS["name"], 0, -91, 20, 124,
                   "active_menu_item" if menu else ORANGE)
-        step = 24 if len(rows) < 7 else 22
+        step = 24 if len(rows) < 7 else 22 if len(rows) < 8 else 20
         y = -(len(rows) - 1) * step / 2 - (2 if menu else -4)
         for i, (label, value) in enumerate(rows):
             on = i == self.row
@@ -748,6 +771,14 @@ class Home(app.App):
                 ctx.rgb(*BAR).round_rectangle(-80, y - 20, 160, 40, 10).fill()
             self.text(ctx, label, 0, y, 28, 150, YELLOW if on else WHITE)
         self.text(ctx, "C choose   F back", 0, 94, 16, 126, DIM)
+
+    def draw_ask(self, ctx):
+        self.text(ctx, "Auto start", 0, -84, 22, 140, ORANGE)
+        self.text(ctx, "autoexec.bat already opens", 0, -44, 18, 200)
+        self.text(ctx, self.other or "another app", 0, -14, 26, 216, YELLOW)
+        self.text(ctx, "Replace it?", 0, 24, 24, 200)
+        self.text(ctx, "The old file is kept", 0, 54, 16, 190, DIM)
+        self.text(ctx, "C yes   F no", 0, 90, 18, 126, BLUE)
 
     def draw_off(self, ctx):
         """On USB the badge can't turn itself off; on the battery this never shows."""
