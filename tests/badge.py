@@ -153,6 +153,7 @@ import display                                              # noqa: E402
 import ctx as simctx                                        # noqa: E402,F401
 
 frames = [0]
+loading = types.SimpleNamespace(draws=0, done=[], shot=None)   # what its loading screen did
 last = [None]
 _end = display.end_frame
 
@@ -215,6 +216,8 @@ def install():
 def start():
     """The launcher, then the app as autoexec.bat starts it. Gives both."""
     from system.launcher.app import Launcher
+    from system.boopscreen.app import BoopSpinner
+    scheduler.start_app(BoopSpinner(), always_on_top=True)
     stock = Launcher()
     scheduler.start_app(stock, foreground=True)
     from system.notification.app import NotificationService
@@ -224,8 +227,25 @@ def start():
     run(100)
     item = [i for i in stock.menu_items if i["name"] == "Home Sweet Home"][0]
     stock.launch(item)
+    host = stock._apps["apps.home_sweet_home.app.__app_export__"]
+    draw = host.draw
+
+    def watched(ctx):
+        if host.real is None:
+            loading.draws += 1
+            if host.done not in loading.done:
+                loading.done.append(host.done)
+            if host.done == 2:
+                loading.shot = "due"
+        draw(ctx)
+
+    host.draw = watched
+    while host.real is None:
+        run(20)
+        if loading.shot == "due":
+            loading.shot = shot()
     run(600)
-    return stock, scheduler.foreground_stack[-1]
+    return stock, host.real
 
 
 def shot():

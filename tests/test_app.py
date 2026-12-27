@@ -21,12 +21,13 @@ def picked():
 
 
 def front():
-    return scheduler.foreground_stack[-1]
+    a = scheduler.foreground_stack[-1]
+    return getattr(a, "real", a)               # ours is behind its loading screen
 
 
 def close():
     """The app in front closes; back at the home screen."""
-    front().minimise()
+    scheduler.foreground_stack[-1].minimise()
     run(800)
     assert front() is h
 
@@ -35,6 +36,11 @@ def test_start():
     assert front() is h and h.cat == "All"
     assert "Home Sweet Home" not in [a["name"] for a in h.items]
     assert h.level == 78 and not h.charging and h.online
+
+
+def test_loading_screen():
+    assert loading.draws >= 4 and loading.done == [0, 1, 2, 3], loading.done
+    assert not [a for a in scheduler.apps if type(a).__name__ == "BoopSpinner"]
 
 
 def test_clock_is_set_once():

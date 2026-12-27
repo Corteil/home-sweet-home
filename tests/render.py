@@ -13,7 +13,7 @@ stock, h = start()
 m = h.model
 from system.launcher.events import AppDirAddedNotificationEvent     # noqa: E402
 
-shots = []
+shots = [("Loading", loading.shot)]
 
 
 def add(title):

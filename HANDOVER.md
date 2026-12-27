@@ -8,7 +8,13 @@ Version 0.1.0 passes its tests on a PC, and Brian has been through all the check
 ordinary firmware (2026-12-27). Changed since then: the category is under the list, the battery fills and empties
 while it charges, and its % holds steady under a heavy load.
 
-**Next: autostart (part 3), then the dev badge.**
+It starts by itself on both of Brian's 2026 badges (`/autoexec.bat`, part 3). `app.py` is now a small loading screen,
+which stops the badge's spinning logo, and the app itself is `home.py`. Timed on the dev badge from a reset, one run
+each: the home screen showed after 16 s before; now the loading screen shows after 8.7 s and the home screen is ready
+after 11.
+
+**To put it on a badge now:** `python3 tools/build.py`, then copy the files in `build/home_sweet_home`, and remove
+`home.py`, `model.py` and `clock.py` from the badge if they are there. The file list in part 1 is the old one.
 
 What it does and its controls: [README.md](README.md). Choices made and what to check: [PLAN.md](PLAN.md).
 
