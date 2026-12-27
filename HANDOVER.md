@@ -112,6 +112,10 @@ To check it compiles, use the badge's own mpy-cross (1.28): `mpy-cross -march=xt
   `model.py` gives the highest reading of the last 5 minutes.
 - **Power** is our own page in place of the badge's Power Off (`end()` in `home.py`, tried on both badges). On USB the
   badge can't turn itself off, so it says "Safe to unplug". There is no Sleep: apps can't turn the screen's light off.
+- The app store takes only Badge, Music, Media, Apps, Games, Background and Pattern (what it refuses, and why:
+  https://apps.badge.emfcamp.org/v1/failures). So **Utilities** is ours: `TOOLS` in `model.py` names the apps.
+- **Sideloaded**: an app the store installed has a `tildagon.json`, and a `metadata.json` with only a name, hidden and
+  version. Any other app was put there by hand.
 - `model.py` avoids `str.capitalize` and doesn't rely on sorting being stable: MicroPython has neither.
 - "Badge settings" is the badge's own Settings, renamed on a copy, so the stock menu still says Settings.
 - `tests/badge.py` runs the firmware's real launcher and scheduler on a pretend clock.

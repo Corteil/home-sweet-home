@@ -10,10 +10,21 @@ FAVOURITES = "Favourites"
 ALL = "All"
 SD = "SD card"
 HEX = "Hexpansions"
+SIDE = "Sideloaded"
 SYSTEM = "System"
 HIDDEN = "Hidden"
 OTHER = "Other"
-STORE = ["Apps", "Badge", "Games", "Media", "Music", OTHER]    # to choose from in an app's menu
+UTILITIES = "Utilities"
+STORE = ["Apps", "Badge", "Games", "Media", "Music", OTHER, UTILITIES]    # to choose from in an app's menu
+
+# The app store takes no such category, so these are known by name. Only one that says it is
+# in Apps, as they do, is moved.
+TOOLS = ("Badge Profiles", "Dev Screen", "ESP-NOW Echo", "ESP-NOW Link", "File Explorer",
+         "HDMI Manager", "Pin Tester", "SD Card Test", "SWD Programmer", "SWD-Probe",
+         "Serial link", "USB Drive", "USB gamepad", "USB keyboard")
+
+# what the launcher's dict holds for an app the store installed, and nothing more
+STORE_KEYS = ("name", "path", "callable", "folder", "app_dir", "hidden", "version")
 
 ORDERS = ["A to Z", "Most recent", "Most used", "My order"]
 BUTTONS = "ABDE"        # the shortcut buttons; C and F keep their own jobs
@@ -157,6 +168,7 @@ class Model:
         self.manifest = manifest        # f(app): its tildagon.json as a dict
         self.apps = []
         self._own = {}                  # key: the category the app itself gives
+        self._side = {}                 # key: not from the app store?
         self.d = {}
         for k, v in DEFAULTS.items():   # copies, so the defaults never change
             self.d[k] = type(v)(v) if isinstance(v, (list, dict)) else v
@@ -204,16 +216,26 @@ class Model:
         for a in self.apps:
             k = key(a)
             if k not in self._own:
-                self._own[k] = self._find_category(a)
+                self._own[k], self._side[k] = self._look(a)
 
-    def _find_category(self, app):
+    def _look(self, app):
+        """(its category, whether it was sideloaded)"""
         if is_hex(app):
-            return HEX
+            return HEX, False
         if "folder" not in app:
-            return SYSTEM
+            return SYSTEM, False
+        # The store writes a metadata.json of its own, with just the name, hidden and
+        # version, and sees to it that there is a tildagon.json
+        side = any(k not in STORE_KEYS for k in app)
+        m = self.manifest(app) if self.manifest and not (side and app.get("category")) else None
+        c = self._category(app, m)
+        if c == "Apps" and app["name"] in TOOLS:
+            c = UTILITIES
+        return c, side or not m
+
+    def _category(self, app, m):
         c = app.get("category")
-        if not c and self.manifest:
-            m = self.manifest(app)
+        if not c:
             c = m.get("app") if isinstance(m, dict) else None
             c = c.get("category") if isinstance(c, dict) else None
         if isinstance(c, list):
@@ -251,6 +273,8 @@ class Model:
             return self.category(app) != SYSTEM
         if cat == SD:
             return self.on_card(app)
+        if cat == SIDE:
+            return self._side.get(k, False)
         return self.category(app) == cat
 
     def categories(self):
@@ -258,13 +282,13 @@ class Model:
         own = []
         for a in self.apps:
             c = self.category(a)
-            if c not in own and c not in (HEX, SYSTEM):
+            if c not in own and c not in (SIDE, HEX, SYSTEM):
                 own.append(c)
         own.sort()
         if OTHER in own:
             own.remove(OTHER)
             own.append(OTHER)
-        out = [FAVOURITES, ALL] + own + [SD, HEX, SYSTEM]
+        out = [FAVOURITES, ALL] + own + [SIDE, SD, HEX, SYSTEM]
         if self.d["show_hidden"]:
             out.append(HIDDEN)
         return [c for c in out if any(self._in(a, c) for a in self.apps)]

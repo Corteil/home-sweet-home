@@ -50,7 +50,7 @@ def test_categories():
     wipe()
     m = make()
     assert m.categories() == ["All", "Apps", "Games", "Media", "Music", "Other",
-                              "SD card", "Hexpansions", "System"], m.categories()
+                              "Sideloaded", "SD card", "Hexpansions", "System"], m.categories()
     assert names(m.items("Games")) == ["Ace", "Chess", "snake"]
     assert names(m.items("SD card")) == ["Files"] == names(m.items("Apps"))
     assert names(m.items("System")) == ["Settings", "Update", "Home settings"]
@@ -142,6 +142,35 @@ def test_clock():
     assert clock.date_text(t) == "Sat 26 Dec" and clock.date_text(None) == "Clock not set"
     assert clock.zone_name(-570) == "UTC-9:30" and clock.zone_name(60) == "UTC+1"
     assert len(set(clock.ZONES)) == len(clock.ZONES)
+
+
+def test_utilities_and_sideloaded():
+    stores = {"pin": "Apps", "radio": "Music", "clock": "Apps"}
+
+    def manifest(a):
+        c = stores.get(a["folder"])
+        return {"app": {"category": [c]}} if c else {}
+
+    def store(name, folder):                    # as the store installs one
+        return dict(app(name, folder=folder), hidden=False, version="1")
+
+    m = M.Model(None, manifest)
+    m.set_apps([store("Pin Tester", "pin"), store("BadgeRadio", "radio"), store("Clock", "clock"),
+                app("File Explorer", "Apps"), app("TildaText", "Apps"), app("USB Drive", "Games"),
+                dict(store("Bare", "bare"))] + CORE)
+    assert names(m.items("Utilities")) == ["File Explorer", "Pin Tester"]
+    assert names(m.items("Apps")) == ["Clock", "TildaText"]
+    assert "USB Drive" in names(m.items("Games"))       # it says something else: left alone
+    assert names(m.items("Sideloaded")) == ["Bare", "File Explorer", "TildaText", "USB Drive"]
+    c = m.categories()
+    assert c.index("Utilities") < c.index("Other") < c.index("Sideloaded") < c.index("System"), c
+    pin = m.find("apps.pin.app")
+    m.step_category(pin, 1)                     # your own choice wins
+    assert m.category(pin) != "Utilities" and pin not in m.items("Utilities")
+    m.step_category(pin, -1)
+    assert m.category(pin) == "Utilities" and m.d["category"] == {}
+    m.set_apps([store("Clock", "clock")] + CORE)
+    assert "Sideloaded" not in m.categories()
 
 
 def test_autostart():
