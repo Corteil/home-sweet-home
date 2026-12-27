@@ -137,15 +137,19 @@ def test_shortcut_buttons():
     run(600)
     assert front() is not h and "radio" in type(front()).__module__.lower()
     close()
-    h.d["shortcut_buttons"] = False
+    h.d["shortcut_buttons"] = False             # not shown, but they work
     h.go("Games")
-    h.pick(0)
+    h.pick(1)
+    was = picked()
     tap("D")
-    assert picked() == "Broken" and front() is h
+    assert picked() == was and "Hold D" in h.toast[0] and front() is h
+    hold("D", 1000)
+    assert h.model.shortcut("D")[1] == was
+    h.model.set_shortcut(None, h.items[h.sel])
     tap("A")
-    assert picked() == "Ace Commander"
-    tap("B")
-    assert h.cat != "Games"
+    run(600)
+    assert type(front()).__name__ == "Test"
+    close()
     h.d["shortcut_buttons"] = True
 
 
@@ -155,8 +159,13 @@ def test_2024_badge():
     assert "Shortcuts" not in [r[0] for r in h.rows()]
     h.mode = "home"
     h.go("Games")
+    h.pick(0)
     tap("D")
-    assert picked() == "Broken"
+    assert picked() == "Broken" and front() is h
+    tap("A")
+    assert picked() == "Ace Commander"
+    tap("B")
+    assert h.cat != "Games"
     h.year = 2026
 
 

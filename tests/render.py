@@ -32,14 +32,14 @@ for b, n in zip("ABDE", ("Ace Commander", "Gallery", "Radio", "TildaText")):
 for n in ("Gallery", "TildaText", "Ace Commander", "Radio", "Audio Player"):
     m.flip("favourites", app(n))
 h.go("Games")
-add("Home, shortcuts on")
+add("Home, shortcuts shown")
 h.d["shortcut_buttons"] = False
 h.go("Favourites")
 tap("JOYDOWN", 2)
 power.level, power.state = 64, "Fast Charging"
 h.power_at = None
 run(900)
-add("Home, shortcuts off; charging")
+add("Home, shortcuts hidden; charging")
 h.d["shortcut_buttons"] = True
 sys.path.append("/sdcard")
 eventbus.emit(AppDirAddedNotificationEvent("/sdcard/sdcard_apps"))

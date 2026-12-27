@@ -5,7 +5,7 @@ the badge's own launcher and doesn't replace the firmware, so no custom firmware
 
 ![The screens](docs/screens.png)
 
-**Status:** version 0.1.0, tested only on a PC, against the source of firmware v2.2.1-rc1. Not yet tried on a badge.
+**Status:** version 0.2.0. Used on 2026 badges with ordinary firmware (v2.2.1-rc1). Not yet tried on a 2024 badge.
 
 - Date, time, Wi-Fi and battery
 - Apps in categories: yours, SD card, hexpansions and the badge's own
@@ -29,14 +29,15 @@ Keep it on the badge, not on an SD card: a card is mounted too late.
 
 ## Controls
 
-| Control | Shortcuts on (2026 badge) | Shortcuts off, or a 2024 badge |
+| Control | 2026 badge | 2024 badge |
 |---|---|---|
 | Joystick | Up / down: pick an app. Left / right: category | The same |
 | C, or joystick press | Open. Hold: the app's menu | The same |
 | F | Back to the first category. Hold: the badge's own launcher | The same |
 | A, B, D, E | Open their app. Hold: give the button the picked app | Up, right, down, left |
 
-On a keyboard, 1 to 4 are the shortcuts A, B, D and E, and a letter jumps to the next app starting with it.
+The four shortcuts are named on the screen; **Shortcuts: Hidden** in Home settings leaves more room for the list, and
+the buttons still work. On a keyboard, 1 to 4 are the shortcuts A, B, D and E, and a letter jumps to the next app starting with it.
 
 An app's menu has Favourite, Shortcut, Category, Change order and Hidden. **Home settings** is the last thing in System;
 **Badge settings**, also there, is the badge's own Settings. **Power** turns the badge off or restarts it.

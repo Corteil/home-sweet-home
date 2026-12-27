@@ -4,7 +4,7 @@ Written 2026-12-26 in a cloud session, for picking this up on the development Pi
 
 ## Where it is
 
-Version 0.1.0 passes its tests on a PC, and Brian has been through all the checks in part 2 on a 2026 badge with
+Version 0.2.0 passes its tests on a PC. Brian has been through all the checks in part 2 on a 2026 badge with
 ordinary firmware (2026-12-27). Changed since then: the category is under the list, the battery fills and empties
 while it charges, and its % holds steady under a heavy load.
 

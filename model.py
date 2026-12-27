@@ -30,7 +30,7 @@ BADGE_NAMES = {BADGE_SETTINGS: {"name": "Badge settings", "short": "Settings"},
                POWER: {"name": "Power"}}
 
 DEFAULTS = {
-    "shortcut_buttons": True,
+    "shortcut_buttons": True,       # shown on the screen: they work either way
     "order": ORDERS[0],
     "start": FAVOURITES,
     "hour12": False,

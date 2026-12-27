@@ -167,7 +167,11 @@ class Home(app.App):
 
     # ---- buttons ----
     def shortcuts_on(self):
-        return self.year == 2026 and self.d["shortcut_buttons"]
+        """The 2026 badge has a joystick to move with, so its letters are free."""
+        return self.year == 2026
+
+    def shortcuts_shown(self):
+        return self.shortcuts_on() and self.d["shortcut_buttons"]
 
     def job(self, button):
         """What a button is for just now, or None."""
@@ -354,7 +358,7 @@ class Home(app.App):
                ("Battery", "Icon + %" if d["percent"] else "Icon"),
                ("Hidden apps", "Shown" if d["show_hidden"] else "Hidden")]
         if self.year == 2026:
-            out.insert(0, ("Shortcuts", "On" if d["shortcut_buttons"] else "Off"))
+            out.insert(0, ("Shortcuts", "Shown" if d["shortcut_buttons"] else "Hidden"))
         return out
 
     def change(self, by):
@@ -624,7 +628,7 @@ class Home(app.App):
         self.text(ctx, clock.time_text(self.now, self.d["hour12"]), 0, -80, 30, 130)
 
         self.line(ctx, -66)
-        if self.shortcuts_on():
+        if self.shortcuts_shown():
             self.draw_list(ctx, self.items, 1, -25, 25)
             self.draw_category(ctx, 26)
             self.line(ctx, 40)
