@@ -547,52 +547,81 @@ class HomeSweetHome(app.App):
         self.curved(ctx, clock.date_text(self.now), 107, 18)
         self.text(ctx, clock.time_text(self.now, self.d["hour12"]), 0, -80, 30, 130)
 
+        self.line(ctx, -66)
+        if self.shortcuts_on():
+            self.draw_list(ctx, self.items, 1, -25, 25)
+            self.draw_category(ctx, 26)
+            self.line(ctx, 40)
+            self.draw_shortcuts(ctx)
+        else:
+            self.draw_list(ctx, self.items, 2, 4, 28)
+            self.draw_category(ctx, 81)
+        self.draw_status(ctx)
+
+    def line(self, ctx, y):
+        ctx.rgb(*LINE).rectangle(-84, y, 168, 1).fill()
+
+    def draw_category(self, ctx, y):
         k = ("cat", self.cat)
         ctx.font_size = 21
         w = self.sizes.get(k)
         if w is None:
             w = self.sizes[k] = min(130, ctx.text_width(self.cat))
-        self.text(ctx, self.cat, 0, -53, 21, 130, ORANGE)
+        self.text(ctx, self.cat, 0, y, 21, 130, ORANGE)
         for s in (-1, 1):
             x = s * (w / 2 + 11)
-            ctx.move_to(x, -60).line_to(x + s * 9, -53).line_to(x, -46).close_path().fill()
-
-        if self.shortcuts_on():
-            self.draw_list(ctx, self.items, 1, -4, 28)
-            self.draw_shortcuts(ctx)
-        else:
-            self.draw_list(ctx, self.items, 2, 21, 28)
-        self.draw_status(ctx)
+            ctx.move_to(x, y - 7).line_to(x + s * 9, y).line_to(x, y + 7).close_path().fill()
 
     def draw_list(self, ctx, items, each, y, gap):
-        """The picked one in the middle, with up to each others above and below."""
+        """The picked one in the middle, with up to each others above and below. The
+        ends join up, as they do for the joystick; a list too short for that stays put."""
         n = len(items)
+        moving = self.mode == "move"
+        if n <= 2 * each and not moving:
+            at = y - (n - 1) * gap / 2
+            for i, a in enumerate(items):
+                on = i == self.sel
+                self.text(ctx, a["name"], 0, at, 32 if on else 22, self.wide(at),
+                          "active_menu_item" if on else WHITE)
+                at += gap
+            return
         self.text(ctx, items[self.sel]["name"], 0, y, 32, 224, "active_menu_item")
         for j in range(1, each + 1):
             dy = gap + (j - 1) * 24
             for s in (-1, 1):
                 i = self.sel + s * j
-                if 0 <= i < n:
+                if not moving or 0 <= i < n:
                     at = y + s * dy
-                    wide = 2 * math.sqrt(116 * 116 - at * at) - 16
-                    self.text(ctx, items[i]["name"], 0, at, 22, int(wide))
+                    self.text(ctx, items[i % n]["name"], 0, at, 22, self.wide(at))
+
+    def wide(self, y):
+        """How wide a line of text can be there, on the round screen."""
+        return int(2 * math.sqrt(116 * 116 - y * y) - 8 - abs(y) / 6)
 
     def draw_shortcuts(self, ctx):
-        ctx.rgb(*LINE).rectangle(-84, 40, 168, 1).fill()
+        got = []
         for i, b in enumerate(BUTTONS):
-            x = -84 if i % 2 == 0 else 4
-            y = 55 if i < 2 else 78
             a, name = self.model.shortcut(b)
+            text = a and a.get("short") or name or "empty"
+            got.append((b, a, self.short(ctx, text, 56 if i == 3 else 60)))
+        # two columns, each as wide as its longer name, in the middle together
+        left = max(got[0][2][2], got[2][2][2])
+        right = max(got[1][2][2], got[3][2][2])
+        start = -(left + right + 58) / 2
+        for i, (b, a, (text, size, _)) in enumerate(got):
+            x = start if i % 2 == 0 else start + left + 36
+            y = 55 if i < 2 else 78
             ctx.rgb(*(ORANGE if a else DIM)).round_rectangle(x, y - 10, 18, 20, 4).fill()
             ctx.text_align = ctx.CENTER
             self.text(ctx, b, x + 9, y, 18, 18, BLACK)
             ctx.text_align = ctx.LEFT
-            self.short(ctx, a and a.get("short") or name or "empty", x + 22, y, 56 if i == 3 else 60,
-                       WHITE if a else DIM)
+            ctx.font_size = size
+            ctx.rgb(*(WHITE if a else DIM)).move_to(x + 22, y).text(text)
         ctx.text_align = ctx.CENTER
 
-    def short(self, ctx, text, x, y, width, colour):
-        """text if it fits, else its first word, a little smaller or cut if need be."""
+    def short(self, ctx, text, width):
+        """(text, size, width): text if it fits, else its first word, a little smaller
+        or cut if need be."""
         k = ("short", text, width)
         got = self.sizes.get(k)
         if got is None:
@@ -602,9 +631,9 @@ class HomeSweetHome(app.App):
             ctx.font_size = size = self.fit(ctx, text, 17, width, 13)
             while len(text) > 1 and ctx.text_width(text) > width:
                 text = text[:-1]
-            got = self.sizes[k] = (text, size)
-        ctx.font_size = got[1]
-        ctx.rgb(*colour).move_to(x, y).text(got[0])
+            ctx.font_size = size
+            got = self.sizes[k] = (text, size, ctx.text_width(text))
+        return got
 
     def draw_status(self, ctx):
         percent = self.d["percent"] and self.level is not None
