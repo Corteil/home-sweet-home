@@ -5,7 +5,7 @@ the badge's own launcher and doesn't replace the firmware, so no custom firmware
 
 ![The screens](docs/screens.png)
 
-**Status:** version 0.2.1. Used on 2024 and 2026 badges, the 2026 ones with ordinary firmware (v2.2.1-rc1) too.
+**Status:** version 0.2.2. Used on 2024 and 2026 badges, the 2026 ones with ordinary firmware (v2.2.1-rc1) too.
 
 - Date, time, Wi-Fi and battery
 - Apps in categories: the app store's, Utilities, Sideloaded (not from the store), SD card, hexpansions and the
