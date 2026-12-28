@@ -100,6 +100,7 @@ class Home(app.App):
         self.toast = None       # (text, ends at)
         self.held = {}
         self.stale = {}         # buttons still down from the app just left
+        self.repeats = set()    # buttons the badge has said are still down: not every firmware's joystick
         self.away = False
         self.updated = time.ticks_ms()
         self.back_at = time.ticks_add(self.updated, -QUIET)
@@ -212,10 +213,14 @@ class Home(app.App):
             quiet = time.ticks_diff(now, h.seen)
             h.seen = now
             if quiet < LOST:
+                self.repeats.add(i)
                 return
         what = self.job(b)
         if what is None or self.opening or self.ending or (self.mode == "off" and what != "C"):
             return
+        # One direction at a time: a new press also ends one whose release was missed
+        for k in [k for k, o in self.held.items() if o.what in NAV]:
+            del self.held[k]
         self.held[i] = Held(what, now)
         self.dirty = True
         if what in NAV:
@@ -241,11 +246,13 @@ class Home(app.App):
 
     def hold(self, now):
         """Held buttons: repeat a direction, or do a second job."""
-        for h in list(self.held.values()):
+        for i, h in list(self.held.items()):
             if h.used:
                 continue
             if h.what in NAV:
-                if time.ticks_diff(now, h.again) >= 0:
+                if i in self.repeats and time.ticks_diff(now, h.seen) >= LOST:
+                    del self.held[i]        # the badge no longer says it is down
+                elif time.ticks_diff(now, h.again) >= 0:
                     h.again = time.ticks_add(now, REPEAT_EVERY)
                     if h.what in ("UP", "DOWN"):
                         self.nav(h.what)

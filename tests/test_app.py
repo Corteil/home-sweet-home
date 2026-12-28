@@ -357,6 +357,43 @@ def test_keyboard():
     close()
 
 
+def still():
+    """The list isn't moving by itself."""
+    at = h.sel
+    moves = 0
+    for _ in range(10):
+        run(100)
+        moves += h.sel != at
+        at = h.sel
+    return moves == 0
+
+
+def test_missed_release():
+    """A direction whose release never came doesn't go on for ever."""
+    h.go("All")
+    # the badge's own repeat, sent just after the release
+    for _ in range(3):
+        eventbus.emit(ButtonDownEvent(button("JOYUP")))
+        run(210)
+    eventbus.emit(ButtonUpEvent(button("JOYUP")))
+    eventbus.emit(ButtonDownEvent(button("JOYUP")))
+    run(1200)
+    assert still(), "a late repeat of the joystick"
+    # a keyboard doesn't repeat, so there only the next press can tell
+    for other in ("JOYUP", "JOYDOWN", "KEY_DOWN"):
+        eventbus.emit(ButtonDownEvent(button("KEY_UP")))
+        run(1000)
+        assert not still()                      # a held key repeats
+        tap(other)
+        assert still(), other
+    assert not h.held
+    hold("KEY_DOWN", 1500, release=False)
+    assert not still()                          # and goes on for as long as it is held
+    eventbus.emit(ButtonUpEvent(button("KEY_DOWN")))
+    run(100)
+    assert still()
+
+
 def test_battery_and_wifi():
     power.level, power.state, wifi.up = 104.0, "Fast Charging", False
     run(31000)
